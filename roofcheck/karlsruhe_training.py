@@ -1,4 +1,4 @@
-"""Read Karlsruhe V3 training pairs without losing the 255 ignore label.
+"""Read Karlsruhe V3/V4 training pairs without losing the 255 ignore label.
 
 The single-flight dataset is synthetic training data, not a real validation set.
 Crops are generated on demand; never split crops or variants of one flight.
@@ -13,15 +13,15 @@ import numpy as np
 
 
 def iter_pairs(run, *, crops=True):
-    """Yield RGB uint8, mask uint8, metadata from a completed V3 run directory.
+    """Yield RGB uint8, mask uint8, metadata from a completed V3 or V4 run directory.
 
     The mask values are 0 (bare roof), 1 (snow), 255 (ignored).
     Configure the segmentation loss with ignore_index=255.
     """
     run = Path(run)
     info = json.loads((run / 'dataset.json').read_text())
-    if info.get('config', {}).get('version') != 3:
-        raise ValueError('Expected Karlsruhe V3 dataset')
+    if info.get('config', {}).get('version') not in (3, 4):
+        raise ValueError('Expected Karlsruhe V3 or V4 dataset')
     rows = [json.loads(line) for line in (run / 'manifest.jsonl').read_text().splitlines() if line]
     if len(rows) != info['count'] or len({r['id'] for r in rows}) != len(rows):
         raise ValueError('Invalid manifest count or duplicate sample ID')
